@@ -254,7 +254,7 @@ atendendo aos requisitos de cobertura territorial de grandes extensões de prese
 \subsection{Projeto Elétrico}
 \label{subsec:projeto_eletrico}
 
-Diante da definição dos equipamentos do sistema, o dimensionamento da alimentação é realizado a partir da caracterização das cargas elétricas e da autonomia requerida para a operação em campo. Inicialmente, os dispositivos são agrupados conforme a tensão e o tipo de alimentação (corrente contínua ou alternada), registrando-se suas potências máximas. Para as cargas alimentadas em corrente alternada (CA), considera-se também a eficiência de conversão do inversor ($\eta_{inv}$), de modo a estimar a potência demandada da fonte em corrente contínua (CC):
+Diante da definição dos equipamentos do sistema, o dimensionamento da alimentação é realizado a partir da caracterização das cargas elétricas e da autonomia requerida para a operação em campo. As cargas são consideradas em sua potência máxima nominal e em regime contínuo durante 24 horas, de forma conservadora. Para as cargas alimentadas em corrente alternada (CA), considera-se também a eficiência de conversão do inversor ($\eta_{inv}$), estimando-se a potência demandada da fonte em corrente contínua (CC):
 
 \begin{equation}
   P_{t_{CA}} = \frac{\sum_{i_{ca}=1}^{n} P_{i_{ca}}}{\eta_{inv}}
@@ -268,10 +268,17 @@ Para as cargas alimentadas diretamente em CC, somam-se as potências máximas do
   \label{eq:potencia_total_cc}
 \end{equation}
 
+Consequentemente, o cálculo da potência total é definido pela soma das potências CC e CA definidas anteriormente:
+
+\begin{equation}
+  P_{t} = P_{t_{CC}} + P_{t_{CA}}
+  \label{eq:potencia_total}
+\end{equation}
+
 Em seguida, estima-se a energia diária requerida pelo sistema para o período de operação considerado. Neste trabalho, adota-se operação contínua por 24 horas, hipótese que deve ser aplicada de forma uniforme às cargas:
 
 \begin{equation}
-  E_{d} = (P_{t_{CC}} + P_{t_{CA}}) \times 24
+  E_{d} = P_{t} \times 24
   \label{eq:energia_diaria}
 \end{equation}
 
@@ -282,28 +289,144 @@ Com a tensão nominal do banco de baterias ($V_s$), converte-se a energia diári
   \label{eq:carga_diaria}
 \end{equation}
 
-O banco de baterias é dimensionado em função dos dias de autonomia desejados ($N$), da profundidade de descarga máxima permitida ($\text{DoD}$) e da eficiência do banco ($\eta_{bat}$). Para esse cálculo, energia necessária para o banco de baterias em relação à profundidade de descarga (pd\%) é obtida pela equação~\eqref{eq:banco_baterias}:
-
+O banco de baterias é dimensionado em função dos dias de autonomia desejados ($N$), da profundidade de descarga máxima permitida ($\text{DoD}$), expressa como fração da capacidade nominal, e da eficiência adotada para o banco ($\eta_{bat}$). A capacidade nominal requerida, em ampère-hora, é obtida pela equação~\eqref{eq:banco_baterias}:
 \begin{equation}
-  E_{bat_{pd\%}} = \frac{Q_{d} \times N}{\text{DoD} \times \eta_{bat}}
+  Q_{bat_{pd\%}} = \frac{Q_{d} \times N}{\text{DoD} \times \eta_{bat}}
   \label{eq:banco_baterias}
 \end{equation}
 
 Para selecionar os componentes da alimentação, comparam-se a potência calculada e as características nominais dos equipamentos, considerando a eficiência de conversão, a capacidade de atender a picos de demanda e a compatibilidade entre as tensões de operação. A análise do banco de baterias também considera a tecnologia adotada e os dados de vida útil do fabricante em função da profundidade de descarga.
 
-Posteriormente, é mensurado a potência do painel fotovoltaico ($P_{fv}$) para alimentar o sistema, considerando $E_{d}$, a hora de sol plena ($HSP$) e a taxa de desempenho do painel ($PR$):
+O arranjo fotovoltaico é dimensionado a partir da energia diária ($E_d$), da hora de sol plena ($\text{HSP}$) do período crítico do local e da taxa de desempenho do sistema ($\text{PR}$):
 
 \begin{equation}
-  P_{fv} = \frac{E_{d}}{HSP \times PR}
-  \label{eq:potencia_painel}
+  P_{fv} = \frac{E_d}{\text{HSP} \times \text{PR}}
+  \label{eq:potencia_fv}
 \end{equation}
 
-% ============================================================
-\section{Etapa V -- Montagem do Protótipo em Campo}
-\label{sec:etapa_v}
-% ============================================================
+O valor de $\text{HSP}$ será obtido para a localidade com base nos dados de \citeonline{pereira2017atlas}, utilizando o recurso solar correspondente ao plano dos módulos e ao período de menor disponibilidade solar. Como o controlador adotado será do tipo PWM, o valor de $\text{PR}$ deve incluir a perda decorrente da operação dos módulos próximo à tensão do banco, além das demais perdas do sistema. Assim, a potência de pico calculada é uma estimativa inicial: a energia efetivamente fornecida pelo arranjo deve ser verificada com os dados elétricos dos módulos na tensão de carga da bateria e com as especificações do controlador. O dimensionamento também deve permitir a recuperação do banco após o período de autonomia considerado.
 
-% Seção a ser desenvolvida em revisão futura.
+Para o arranjo em paralelo, define-se $M$ como o número de módulos em série por série fotovoltaica e $S_A$ como o número de séries em paralelo. Neste projeto, cada série contém um módulo ($M=1$), e os módulos são conectados em paralelo; portanto, $S_A$ corresponde à quantidade de módulos. A tensão e a corrente de circuito aberto do arranjo são calculadas por \cite[eqs. 3.1.41 e 3.1.14]{abnt2019nbr16690}:
+
+\begin{equation}
+  V_{OC_{arr,corr}} = M \times V_{OC_{mod}} \times F_{T,V}
+  \label{eq:tensao_voc_arr}
+\end{equation}
+
+\begin{equation}
+  I_{SC_{arr}} = S_A \times I_{SC_{mod}}
+  \label{eq:corrente_sc_arr}
+\end{equation}
+em que $F_{T,V}$ é o fator de correção da tensão para a menor temperatura de projeto, determinado com os dados do fabricante do módulo e o procedimento da norma. Como os módulos estão em paralelo, a tensão do arranjo é a tensão corrigida de um módulo, enquanto as correntes das séries se somam. A tensão de circuito aberto corrigida deve ser inferior à tensão máxima de entrada do controlador. Além disso, a tensão de operação do módulo deve ser compatível com a tensão de carga do banco: em um controlador PWM, a tensão do arranjo é próxima à tensão da bateria, e a potência nominal de placa do módulo não é integralmente aproveitada quando há incompatibilidade entre essas tensões.
+
+A corrente de saída nominal do controlador deve atender à corrente de carga máxima requerida pelo banco e aos limites de corrente de entrada e potência fotovoltaica especificados pelo fabricante. Para um controlador PWM, essa corrente deve ser verificada a partir da corrente dos módulos no ponto de operação próximo à tensão da bateria; não se deve estimá-la diretamente dividindo a potência de pico nominal dos módulos pela tensão nominal da bateria. Devem ser atendidos também os requisitos de corrente de projeto da ABNT NBR 16690, inclusive os fatores aplicáveis ao circuito FV.
+
+Para selecionar o inversor, considera-se a soma das potências máximas nominais das cargas CA, sem incluir as perdas de conversão CC/CA nessa potência de saída. A potência contínua nominal do inversor deve ser igual ou superior à demanda simultânea das cargas, e sua capacidade de surto deve atender às partidas ou transientes especificados pelos fabricantes. Na equação~\eqref{eq:corrente_inv}, $P_{inv,saida}$ representa a potência máxima de saída CA usada no dimensionamento do trecho entre a bateria e o inversor.
+
+\begin{equation}
+  I_{inv} = \frac{P_{inv,saida}}{V_{bat,min} \times \eta_{inv}}
+  \label{eq:corrente_inv}
+\end{equation}
+
+O dimensionamento dos condutores dos circuitos CC e CA segue os requisitos aplicáveis da ABNT NBR 5410 e, para os circuitos do arranjo fotovoltaico, os requisitos específicos da ABNT NBR 16690. Devem ser verificados simultaneamente seção mínima, capacidade de condução de corrente, queda de tensão e proteção contra sobrecargas e curtos-circuitos \cite[item 6.2.6.1.2]{abnt2004nbr5410}. Para cada circuito, define-se a corrente de projeto ($I_B$) \cite[item 5.3.4.1]{abnt2004nbr5410}. Nos trechos CC, a corrente das cargas é calculada com a potência máxima nominal e a menor tensão de operação prevista. Entre bateria e inversor, utiliza-se a corrente máxima de entrada CC indicada pelo fabricante ou, na sua ausência, a estimativa da equação~\eqref{eq:corrente_inv}. Para os circuitos CA monofásicos, considera-se $I_B=P/(V \times FP)$, usando o fator de potência das cargas; quando a potência for indicada em volt-ampères, utiliza-se $I_B=S/V$.
+
+Segundo a Tabela 5 da \citeonline{abnt2019nbr16690}, a corrente mínima de dimensionamento depende do trecho e da presença de proteção contra sobrecorrente. Como neste projeto haverá módulos em paralelo, os condutores de cada série e o cabo principal do arranjo devem ser dimensionados conforme a configuração efetiva, considerando a corrente de curto-circuito corrigida e a possível corrente reversa proveniente das demais séries. Portanto, não se aplica automaticamente ao arranjo em paralelo o caso particular de uma única série fotovoltaica.
+
+Como o sistema possui baterias, a proteção contra sobrecorrente do arranjo deve ser verificada conforme os requisitos da ABNT NBR 16690 \cite[item 5.3.11.3]{abnt2019nbr16690}. Quando houver dispositivo de proteção no cabo principal do arranjo, a corrente de projeto desse trecho deve ser definida conforme a Tabela 5 da norma e coordenada com a corrente nominal do dispositivo. A seleção do dispositivo deve considerar a corrente de curto-circuito corrigida, o número de séries em paralelo e os limites de proteção informados pelo fabricante dos módulos. Deve-se utilizar o maior valor de $I_{SC_{mod}}$ aplicável, incluindo eventual valor inicial elevado informado pelo fabricante \cite[item 6.2.5]{abnt2019nbr16690}.
+
+\begin{equation}
+  I_{B_{arr}} = I_{n_{arr}}
+  \label{eq:ib_arranjo}
+\end{equation}
+
+Nos circuitos entre o controlador e as baterias, adota-se a corrente máxima de saída do controlador; entre as baterias e o inversor, adota-se a corrente máxima de entrada CC do inversor ou a estimativa $I_{inv}$ da equação~\eqref{eq:corrente_inv}.
+
+Definida $I_B$, a seção nominal de cada condutor deve respeitar a seção mínima de 2,5~mm$^2$ em cobre para circuitos de força, valor que também se aplica aos condutores vivos em corrente contínua \cite[Tabela 47]{abnt2004nbr5410}. Em seguida, verifica-se a capacidade de condução de corrente ($I_z$), obtida pela corrente tabelada para o método de instalação \cite[Tabelas 33, 36 e 37]{abnt2004nbr5410}, corrigida pelos fatores de temperatura ($F_T$) e de agrupamento ($F_A$) \cite[Tabelas 40 e 42]{abnt2004nbr5410}, de modo que $I_B \leq I_z$, conforme a equação~\eqref{eq:iz}. Para os cabos das séries e os demais cabos instalados próximos aos módulos, considera-se a temperatura ambiente máxima acrescida de 40~$^\circ$C e utilizam-se cabos conforme a ABNT NBR 16612 \cite[item 6.2.5 e Tabela 5, nota a]{abnt2019nbr16690}.
+
+\begin{equation}
+  I_{z} = I_{z,tab} \times F_{T} \times F_{A} \geq I_{B}
+  \label{eq:iz}
+\end{equation}
+
+Quanto à queda de tensão, aplicam-se os limites da \citeonline[item 6.2.7]{abnt2004nbr5410} aos trechos correspondentes. Para os circuitos CC de baixa tensão, adotam-se também limites de projeto mais restritivos, definidos para cada trecho em função da tensão de operação e da queda admissível $\Delta V$. Para um circuito a dois condutores, a seção mínima é estimada pela equação~\eqref{eq:queda_tensao}, em que $\rho$ é a resistividade do cobre (0,0172~$\Omega\cdot$mm$^2$/m a 20~$^\circ$C), $L$ é o comprimento de ida do circuito, em metros, e $I_B$ é a corrente de projeto. A queda deve ser verificada também nas condições de corrente máxima e menor tensão de operação.
+
+\begin{equation}
+  S \geq \frac{2 \times \rho \times L \times I_{B}}{\Delta V}
+  \label{eq:queda_tensao}
+\end{equation}
+
+Por fim, a seção adotada deve suportar a energia específica passante do dispositivo de proteção durante o curto-circuito, segundo a equação~\eqref{eq:curto}, com $k = 115$ para condutores de cobre isolados em PVC e $k = 143$ para isolação em EPR ou XLPE \cite[item 5.3.5.5.2 e Tabela 30]{abnt2004nbr5410}. O condutor de proteção segue a Tabela 58 da mesma norma, com seção igual à dos condutores de fase para $S \leq 16$~mm$^2$.
+
+\begin{equation}
+  I^{2}t \leq k^{2} S^{2}
+  \label{eq:curto}
+\end{equation}
+
+Com os condutores definidos, selecionam-se os dispositivos de proteção contra sobrecorrentes. A \citeonline[item 5.3.4.1]{abnt2004nbr5410} estabelece que a corrente nominal do dispositivo ($I_n$) deve ser coordenada com a corrente de projeto e com a capacidade de condução do condutor, e que a corrente convencional de atuação ($I_2$) não deve exceder $1\,45 \times I_z$, conforme as equações~\eqref{eq:coord_protecao} e \eqref{eq:sobrecarga}. Adicionalmente, a capacidade de interrupção do dispositivo deve ser igual ou superior à corrente de curto-circuito presumida no ponto de instalação \cite[item 5.3.5.5.1]{abnt2004nbr5410}. Nos circuitos protegidos do arranjo, a condição $I_{B} \leq I_{n}$ é atendida por construção, pois $I_{B_{arr}} = I_{n_{arr}}$.
+
+\begin{equation}
+  I_{B} \leq I_{n} \leq I_{z}
+  \label{eq:coord_protecao}
+\end{equation}
+
+\begin{equation}
+  I_{2} \leq 1{,}45 \times I_{z}
+  \label{eq:sobrecarga}
+\end{equation}
+
+Nos circuitos CC, a \citeonline{abnt2019nbr16690} acrescenta requisitos específicos. A necessidade de proteção individual das séries fotovoltaicas deve ser verificada pela condição da equação~\eqref{eq:cond_protecao_serie}, em que $I_{MOD,\max}$ é a máxima corrente de proteção contra sobrecorrente do módulo, informada pelo fabricante \cite[item 5.3.9]{abnt2019nbr16690}. Para o arranjo em paralelo, $S_A$ representa o número de séries, de modo que a corrente reversa potencial das demais séries não pode ser ignorada. Se a condição não exigir proteção individual, isso não elimina a proteção do circuito principal do arranjo nem as demais proteções requeridas.
+
+\begin{equation}
+  (S_A - 1) \times I_{SC_{mod}} > I_{MOD,\max}
+  \label{eq:cond_protecao_serie}
+\end{equation}
+
+A proteção do arranjo deve ser selecionada conforme a corrente de curto-circuito total do arranjo e os limites da ABNT NBR 16690 \cite[item 5.3.11.3]{abnt2019nbr16690}. Para o arranjo em paralelo, $I_{SC_{arr}}=S_A I_{SC_{mod}}$; portanto, a corrente nominal admissível do dispositivo deve ser verificada com a corrente total do arranjo, além dos limites de proteção do módulo. A capacidade de interrupção deve ser igual ou superior à corrente de curto-circuito presumida no ponto de instalação, incluindo a contribuição possível do banco de baterias \cite[item 5.3.12]{abnt2019nbr16690}.
+
+\begin{equation}
+  1{,}25 \times I_{SC_{arr}} < I_{n_{arr}} < 2{,}4 \times I_{SC_{arr}}
+  \label{eq:protecao_arranjo}
+\end{equation}
+
+Os dispositivos devem ser fusíveis do tipo gPV ou disjuntores projetados para corrente contínua, conforme as normas IEC 60269-6~
+\cite{iec2010602696}, IEC 60947-2~\cite{iec2016609472} ou IEC 60898-2~\cite{iec2000608982}, sendo vedado o uso de disjuntores da ABNT NBR NM 60898~\cite{abnt2004nbrnm60898}, destinados à corrente alternada \cite[item 5.3.9]{abnt2019nbr16690}. A tensão nominal dos dispositivos deve ser igual ou superior à tensão máxima do arranjo, calculada com o fator de correção de temperatura \cite[itens 6.1.3 e 6.3.4.1]{abnt2019nbr16690}, e os disjuntores não podem ser sensíveis à polaridade \cite[item 6.3.7.4]{abnt2019nbr16690}.
+
+O circuito das baterias deve possuir proteção contra sobrecorrente próxima ao banco, instalada nos condutores vivos não aterrados conforme aplicável \cite[item 4.3.7]{abnt2019nbr16690}. A seleção dessa proteção deve considerar a corrente máxima do controlador, a corrente de entrada do inversor, a capacidade dos condutores e a corrente de curto-circuito presumida do banco, obtida junto ao fabricante. A capacidade de interrupção do dispositivo deve ser compatível com essa corrente \cite[item 5.3.5.5.1]{abnt2004nbr5410}. A NBR 16690 trata dos requisitos do arranjo FV; para o restante da instalação autônoma, devem ser aplicados os requisitos pertinentes da NBR 5410 e as instruções dos fabricantes dos módulos, controlador, baterias e inversor.
+
+Devido às perdas de potência causadas pelas conversões CC-CA e pelos demais equipamentos eletrônicos embarcados, deve-se avaliar a necessidade de implementar ventilação forçada diante da elevação da temperatura interna do \textit{Rack Outdoor} que integrará o sistema. A verificação analítica do aumento de temperatura do ar no interior de invólucros por ventilação natural é estabelecida na \citeonline{iec2022tr60890}, cuja elevação térmica no topo do gabinete ($\Delta T$), em $\text{K}$, é obtida pela equação~\eqref{eq:elevacao_temp_iec}:
+
+\begin{equation}
+  \Delta T = k \cdot d \cdot P^{0{,}804}
+  \label{eq:elevacao_temp_iec}
+\end{equation}
+
+Em que os parâmetros da equação~\eqref{eq:elevacao_temp_iec} são definidos da seguinte forma:
+\begin{itemize}
+    \item $P$: Potência térmica total dissipada pelos componentes internos instalados no invólucro, em $\text{W}$;
+    \item $k$: Fator de forma do invólucro ($\text{K} \cdot \text{W}^{-0{,}804}$), obtido por meio de ábacos normativos em função da superfície efetiva de resfriamento ($A_e$) e da classe de instalação do painel (por exemplo, se o invólucro é autossustentado com todas as faces expostas ou embutido em paredes);
+    \item $d$: Fator de distribuição de temperatura (adimensional), que corrige o gradiente térmico ao longo da altura do invólucro, determinado nas tabelas da norma em função da altura total, da área da base e da presença ou ausência de divisórias internas horizontais.
+\end{itemize}
+
+A superfície efetiva de resfriamento ($A_e$), expressa em metros quadrados ($\text{m}^2$), considera apenas as faces do invólucro que participam ativamente da troca térmica com o ambiente externo, ponderadas por seus respectivos fatores de exposição $b_i$ conforme a equação~\eqref{eq:superficie_efetiva}:
+
+\begin{equation}
+  A_e = \sum_{i} (A_i \cdot b_i) = A_{\text{topo}} \cdot b_{\text{topo}} + A_{\text{laterais}} \cdot b_{\text{laterais}} + A_{\text{fundo}} \cdot b_{\text{fundo}} + A_{\text{frente}} \cdot b_{\text{frente}}
+  \label{eq:superficie_efetiva}
+\end{equation}
+
+Onde $A_i$ é a área geométrica de cada face $i$ ($\text{m}^2$) e $b_i$ é o fator de redução ou ampliação da troca térmica associado às condições de contorno de cada face (por exemplo, $b = 1{,}4$ para o topo totalmente livre, $b = 0{,}9$ para faces laterais expostas ao ar livre, e $b = 0{,}5$ para o fundo encostado em alvenaria).
+
+Caso a temperatura interna estimada ($T_{\text{int}} = T_{\text{amb}} + \Delta T$) ultrapasse o limite operacional máximo especificado pelos fabricantes dos equipamentos eletrônicos, torna-se indispensável a adoção de exaustão por ventilação forçada, desde que a temperatura ambiente externa máxima ($T_{\text{amb,máx}}$) seja inferior à temperatura interna máxima admissível ($T_{\text{int,máx}}$). Nessas condições, a vazão volumétrica mínima de ar ($\dot{V}$), em $\text{m}^3/\text{h}$, requerida para dissipar a carga térmica excedente é determinada pelo balanço energético apresentado na equação~\eqref{eq:vazao_ventoinha}:
+
+\begin{equation}
+  \dot{V} = \frac{f \cdot P_{\text{líq}}}{\Delta T_{\text{adm}}} = \frac{3600 \cdot P_{\text{líq}}}{\rho \cdot c_p \cdot \Delta T_{\text{adm}}}
+  \label{eq:vazao_ventoinha}
+\end{equation}
+
+Na equação~\eqref{eq:vazao_ventoinha}, $P_{\text{líq}}$ corresponde à potência térmica efetiva líquida a ser removida pelo fluxo de ar forçado, em $\text{W}$ (que pode ser a potência total dissipada $P$ ou descontada a parcela já dissipada passivamente pelas paredes do rack); $\Delta T_{\text{adm}} = T_{\text{int,máx}} - T_{\text{amb,máx}}$ expressa o gradiente térmico máximo admissível, em $\text{K}$; e $f$ denota o fator de propriedades termodinâmicas do ar, em $\text{m}^3 \cdot \text{K}/(\text{W} \cdot \text{h})$, derivado da massa específica ($\rho$) e do calor específico a pressão constante ($c_p$) do ar na altitude local \cite{iec2022tr60890}. Ao nível do mar, adota-se comumente $f \approx 3{,}1$, valor que deve ser majorado em maiores altitudes devido à menor densidade do ar.
+
+Na seleção comercial do conjunto ventilador-filtro, a vazão calculada pela equação~\eqref{eq:vazao_ventoinha} deve ser tratada como a vazão efetiva em regime de operação, e não apenas como a vazão nominal em descarga livre. A inserção de elementos filtrantes contra poeira e grelhas de proteção contra ingresso de partículas e umidade impõe perda de carga estática ao escoamento, reduzindo a vazão nominal do exaustor; portanto, o ponto de operação obtido pela interseção da curva característica pressão-vazão do ventilador com a curva de resistência aerodinâmica dos filtros deve permanecer igual ou superior ao valor mínimo de $\dot{V}$ calculado.
+
 
 % ============================================================
 \section{Etapa VI -- Desenvolvimento da Interface Web}
@@ -313,14 +436,33 @@ Posteriormente, é mensurado a potência do painel fotovoltaico ($P_{fv}$) para 
 % Seção a ser desenvolvida em revisão futura.
 
 % ============================================================
-\section{Resultados do Projeto Elétrico}
-\label{sec:resultados_projeto_eletrico}
+\chapter{Resultados}
+\label{cap:resultados}
 % ============================================================
 
-\subsection{Cargas e seleção do inversor}
-\label{subsec:resultados_cargas_inversor}
+\section{Projeto Elétrico}
+\label{sec:resultados_cargas_inversor}
 
-A Tabela~\ref{tab:potencias_dispositivos_ca} reúne as potências máximas consideradas para os dispositivos alimentados em CA. A soma das potências das cargas é de 57,1\,W. Para o dimensionamento do inversor, considera-se também a eficiência de conversão, conforme a equação~\eqref{eq:potencia_total_ca}.
+\subsection{Seleção da Ventoinha}
+\label{subsec:selecao_ventoinha}
+
+
+\subsection{Seleção de Dispositivos}
+\label{subsec:selecao_dispositivos}
+
+A Tabela~\ref{tab:potencias_dispositivos_ca} apresenta as cargas alimentadas em CA. Pela soma das potências máximas nominais, obtém-se
+\begin{equation}
+  \sum P_{\text{CA}} = 57{,}1\ \text{W}.
+\end{equation}
+Considerando o rendimento do inversor de $\eta_{\text{inv}}=85\%$, a potência demandada no lado CC é calculada pela equação~\eqref{eq:potencia_total_ca}:
+\begin{equation}
+  P_{t_{\text{CA}}}=\frac{57{,}1}{0{,}85}=67{,}18\ \text{W}.
+\end{equation}
+
+As cargas alimentadas diretamente em CC somam 20,0\,W, conforme a Tabela~\ref{tab:potencias_dispositivos_cc}. Assim, a potência total simultânea das cargas é dada pela Equação \ref{eq:potencia_total}:
+\begin{equation}
+  P_{t}=67{,}18+20{,}0=87{,}18\ \text{W}.
+\end{equation}
 
 \begin{table}[htbp]
   \centering
@@ -347,9 +489,9 @@ A Tabela~\ref{tab:potencias_dispositivos_ca} reúne as potências máximas consi
   \end{center}
 \end{table}
 
-Com base na potência calculada, selecionou-se o inversor IMV 402, com potência máxima de saída de 400\,W, tensão nominal de entrada de 24\,V e saída de 220\,V. Considerando eficiência aproximada de 85\%, a potência demandada da fonte CC para alimentar as cargas CA é de aproximadamente 67,18\,W, conforme a equação~\eqref{eq:potencia_total_ca}. A seleção também considera a margem para picos de demanda e a compatibilidade entre as tensões do inversor e dos equipamentos conectados.
+Na seleção do inversor, a potência máxima das cargas CA foi comparada diretamente com a potência contínua nominal do equipamento. Adotou-se o inversor IMV 402, cuja potência contínua de 400\,W é superior à demanda simultânea de 57,1\,W, com entrada nominal de 24\,V e saída de 220\,V. A compatibilidade das tensões é, portanto, atendida, enquanto a capacidade de surto deve ser conferida com as características das cargas de partida.
 
-A Tabela~\ref{tab:potencias_dispositivos_cc} apresenta as potências máximas consideradas para as cargas alimentadas em CC:
+A Tabela~\ref{tab:potencias_dispositivos_cc} apresenta as cargas alimentadas diretamente em CC:
 
 \begin{table}[htbp]
   \centering
@@ -374,9 +516,21 @@ A Tabela~\ref{tab:potencias_dispositivos_cc} apresenta as potências máximas co
 \subsection{Dimensionamento do banco de baterias}
 \label{subsec:dimensionamento_baterias}
 
-Considerando operação contínua por 24 horas, tensão do banco de 24\,V e as potências registradas nas Tabelas~\ref{tab:potencias_dispositivos_ca} e \ref{tab:potencias_dispositivos_cc}, obtém-se consumo diário de aproximadamente 2.092,32\,Wh/dia (2,092\,kWh/dia). Esse valor inclui a potência demandada pelo inversor para converter a energia destinada às cargas CA. O consumo equivalente é de aproximadamente 87,18\,Ah/dia, calculado pela equação~\eqref{eq:carga_diaria}.
+Considerando operação contínua por 24\,h e tensão nominal do banco de $V_s=24$\,V, a energia diária é calculada pela equação~\eqref{eq:energia_diaria}:
+\begin{equation}
+  E_d=87{,}18 \times 24=2092{,}32\ \text{Wh/dia}\cong2{,}092\ \text{kWh/dia}.
+\end{equation}
+O consumo equivalente diário é obtido pela equação~\eqref{eq:carga_diaria}:
+\begin{equation}
+  Q_d=\frac{2092{,}32}{24}=87{,}18\ \text{Ah/dia}.
+\end{equation}
 
-Para o banco de baterias, foram consideradas baterias estacionárias de chumbo-ácido da fabricante Freedom, eficiência de 85\% e autonomia de um dia. A Figura~\ref{fig:ciclo_vida_bateria} apresenta a relação entre a profundidade de descarga e a vida em ciclos utilizada na análise. A Tabela~\ref{tab:dimensionamento_bateria} reúne as capacidades calculadas pela equação~\eqref{eq:banco_baterias} e a estimativa de vida útil para cada profundidade de descarga.
+Para a estimativa do banco, adotam-se baterias estacionárias de chumbo-ácido da fabricante Freedom, eficiência $\eta_{\text{bat}}=85\%$ e autonomia de $N=1$ dia. A Figura~\ref{fig:ciclo_vida_bateria} relaciona a profundidade de descarga à vida em ciclos. Aplicando-se a equação~\eqref{eq:banco_baterias}, as capacidades nominais foram determinadas por
+\begin{equation}
+  C_{bat_{\text{DoD}}}=\frac{87{,}18\times1}{\text{DoD}\times0{,}85}.
+  \label{eq:capacidade_banco_resultado}
+\end{equation}
+Os resultados para diferentes níveis de descarga são apresentados na Tabela~\ref{tab:dimensionamento_bateria}.
 
 \begin{figure}[htbp]
   \centering
@@ -408,3 +562,5 @@ Para o banco de baterias, foram consideradas baterias estacionárias de chumbo-�
     \fontetab{Elaborado pelo autor (2026).}
   \end{center}
 \end{table}
+
+A comparação indica que uma descarga máxima de 20\% requer o maior banco, com 512,82\,Ah, mas proporciona a maior vida útil estimada: 1500 ciclos, ou aproximadamente 4 anos. O aumento da profundidade de descarga reduz a capacidade nominal necessária, porém também diminui a vida útil do banco, portanto, a escolha de qual profundidade de descarga utilizar estará dependente dos custos de manutenção e substituição das baterias.
